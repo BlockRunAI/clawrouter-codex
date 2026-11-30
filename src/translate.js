@@ -337,7 +337,7 @@ export function chatToResponsesEvents(chat, { responseId, model, allowedTools } 
     });
   }
 
-  structuredToolCalls.forEach((tc, i) => {
+  structuredToolCalls.forEach((tc) => {
     const fnItem = {
       type: "function_call",
       id: nextId("fc"),
@@ -346,12 +346,13 @@ export function chatToResponsesEvents(chat, { responseId, model, allowedTools } 
       arguments: tc.function?.arguments ?? "{}",
       status: "completed",
     };
+    const outputIndex = outputItems.length;
     outputItems.push(fnItem);
     events.push({
       type: "response.output_item.done",
       data: {
         type: "response.output_item.done",
-        output_index: outputItems.length - 1 + i,
+        output_index: outputIndex,
         item: fnItem,
       },
     });

@@ -155,6 +155,26 @@ test("tool call completion → function_call output item", () => {
   assert.equal(fc.data.item.arguments, '{"cmd":"ls"}');
 });
 
+test("parallel tool calls use consecutive output indexes matching response.output", () => {
+  const toolCalls = ["a", "b", "c"].map((name) => ({
+    id: `call_${name}`,
+    type: "function",
+    function: { name, arguments: "{}" },
+  }));
+  const chat = (content) => ({
+    id: "chatcmpl-parallel",
+    choices: [{ message: { role: "assistant", content, tool_calls: toolCalls }, finish_reason: "tool_calls" }],
+  });
+
+  for (const [content, expected] of [[null, [0, 1, 2]], ["Working on it", [1, 2, 3]]]) {
+    const events = chatToResponsesEvents(chat(content));
+    const done = events.filter((e) => e.type === "response.output_item.done" && e.data.item.type === "function_call");
+    assert.deepEqual(done.map((e) => e.data.output_index), expected);
+    const output = events.at(-1).data.response.output;
+    assert.deepEqual(done.map((e) => output[e.data.output_index]?.call_id), toolCalls.map((tc) => tc.id));
+  }
+});
+
 test("eventsToSSE emits type in both event line and data JSON", () => {
   const sse = eventsToSSE([{ type: "response.completed", data: { type: "response.completed", response: { id: "r1" } } }]);
   assert.match(sse, /event: response\.completed/);
